@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Цахилгааны аюулгүй байдал - Инфографик</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- React JSX хөрвүүлэгч (Babel) -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  
+  <!-- html2canvas (Зураг татах үйлдэлд зориулсан) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+  <style>
+    body {
+      margin: 0;
+      background-color: #030014; /* Үндсэн дэвсгэр өнгө */
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <!-- React код (ES Modules ашиглан шууд хөтөч дээр ажиллана) -->
+  <script type="text/babel" data-type="module">
+    import React, { useState, useEffect } from 'https://esm.sh/react@18.2.0';
+    import { createRoot } from 'https://esm.sh/react-dom@18.2.0/client';
+    import { 
+      Zap, AlertTriangle, ShieldCheck, CheckCircle, TrendingUp, 
+      Users, Video, RefreshCw, Play, Download, Loader2 
+    } from 'https://esm.sh/lucide-react@0.292.0';
+
+    // Хөдөлгөөнтэй тоолуур компонент
+    const AnimatedNumber = ({ end, duration = 2000, suffix = "", decimals = 0 }) => {
+      const [count, setCount] = useState(0);
+
+      useEffect(() => {
+        let startTimestamp = null;
+        const step = (timestamp) => {
+          if (!startTimestamp) startTimestamp = timestamp;
+          const progress = Math.min((timestamp - startTimestamp) / duration, 1);
+          
+          const easeOutQuart = 1 - Math.pow(1 - progress, 4);
+          const currentValue = easeOutQuart * end;
+          
+          setCount(decimals > 0 ? currentValue.toFixed(decimals) : Math.floor(currentValue));
+          
+          if (progress < 1) {
+            window.requestAnimationFrame(step);
+          } else {
+            setCount(decimals > 0 ? end.toFixed(decimals) : end);
+          }
+        };
+        window.requestAnimationFrame(step);
+      }, [end, duration, decimals]);
+
+      return <span>{count}{suffix}</span>;
+    };
+
+    // Шилэн (Glassmorphism) интерактив карт
+    const StatCard = ({ icon: Icon, title, value, subtext, colorClass, delay }) => {
+      return (
+        <div 
+          className="relative overflow-hidden rounded-xl md:rounded-2xl p-4 sm:p-5 md:p-6 transition-all duration-700 bg-white/10 backdrop-blur-xl border border-white/20 hover:bg-white/20 shadow-[0_8px_32px_rgba(0,0,0,0.15)] hover:-translate-y-1 flex flex-col justify-between"
+          style={{ animationDelay: delay, animationFillMode: 'both' }}
+        >
+          <div className={`absolute top-0 right-0 -mt-6 -mr-6 w-24 h-24 md:w-28 md:h-28 rounded-full opacity-30 blur-xl ${colorClass.bg}`}></div>
+          
+          <div className="flex items-start justify-between mb-3 md:mb-5">
+            <div className={`p-2 sm:p-2.5 md:p-4 rounded-lg md:rounded-xl bg-white/10 border border-white/10 ${colorClass.text}`}>
+              <Icon className="w-5 h-5 sm:w-6 sm:h-6 md:w-8 md:h-8" />
+            </div>
+            <div className={`text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-black ${colorClass.text} drop-shadow-lg`}>
+              <AnimatedNumber end={value} />
+            </div>
+          </div>
+          
+          <div>
+            <h3 className="text-white text-[10px] sm:text-xs md:text-sm lg:text-base font-extrabold mb-1 md:mb-1.5 uppercase tracking-wider leading-tight drop-shadow-sm">{title}</h3>
+            <p className="text-slate-100 text-[9px] sm:text-xs md:text-base font-semibold leading-tight drop-shadow-sm">{subtext}</p>
+          </div>
+        </div>
+      );
+    };
+
+    function App() {
+      const [isVisible, setIsVisible] = useState(false);
+      const [isRecordingMode, setIsRecordingMode] = useState(false);
+      const [countdown, setCountdown] = useState(null);
+      const [isDownloading, setIsDownloading] = useState(false);
+      
+      useEffect(() => {
+        setIsVisible(true);
+      }, []);
+
+      useEffect(() => {
+        if (countdown === null) return;
+        
+        if (countdown > 0) {
+          const timer = setTimeout(() => setCountdown(countdown - 1), 1000);
+          return () => clearTimeout(timer);
+        } else if (countdown === 0) {
+          setIsVisible(false);
+          setCountdown(null);
+          setIsRecordingMode(true);
+          
+          setTimeout(() => {
+            setIsVisible(true);
+          }, 100);
+
+          setTimeout(() => {
+            setIsRecordingMode(false);
+          }, 8500);
+        }
+      }, [countdown]);
+
+      const handleReplay = () => {
+        setIsVisible(false);
+        setTimeout(() => {
+          setIsVisible(true);
+        }, 100);
+      };
+
+      const startRecordingPrep = () => {
+        setCountdown(3);
+      };
+
+      // Зураг хэлбэрээр татаж авах функц
+      const downloadAsImage = async () => {
+        setIsDownloading(true);
+        try {
+          const element = document.getElementById('infographic-container');
+          const canvas = await window.html2canvas(element, {
+            scale: 2, // Өндөр нягтралтай
+            backgroundColor: '#030014',
+            useCORS: true,
+            logging: false
+          });
+
+          const dataUrl = canvas.toDataURL('image/png');
+          const link = document.createElement('a');
+          link.download = 'tsahilgaan-ayulgui-baidal-infographic.png';
+          link.href = dataUrl;
+          link.click();
+        } catch (error) {
+          console.error("Зураг болгон хадгалах үед алдаа гарлаа:", error);
+          alert("Зураг татах үед алдаа гарлаа. Та дахин оролдоно уу.");
+        } finally {
+          setIsDownloading(false);
+        }
+      };
+
+      return (
+        <div className="min-h-screen bg-[#030014] font-sans text-slate-100 flex flex-col items-center justify-center p-2 sm:p-4">
+          
+          {countdown !== null && countdown > 0 && (
+            <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-black/80 backdrop-blur-md">
+              <p className="text-lg sm:text-xl text-cyan-300 mb-4 font-medium uppercase tracking-widest text-center px-4">Дэлгэц бичигчээ бэлтгэнэ үү</p>
+              <div className="text-8xl sm:text-9xl font-black text-amber-500 animate-pulse drop-shadow-[0_0_40px_rgba(245,158,11,0.8)]">
+                {countdown}
+              </div>
+              <p className="mt-8 text-slate-300 max-w-md text-center text-sm sm:text-base px-4">
+                Тоолуур дуусахад удирдлагын товчнууд нуугдаж, анимэйшн эхнээсээ тоглох болно.
+              </p>
+            </div>
+          )}
+
+          {/* Удирдлагын хэсэг */}
+          {!isRecordingMode && countdown === null && (
+            <div className="mb-4 sm:mb-6 flex flex-wrap justify-center gap-2 sm:gap-4 z-50 w-full max-w-[1600px] px-2">
+              <button 
+                onClick={handleReplay}
+                className="w-[calc(50%-4px)] sm:w-auto group relative inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-6 py-2.5 sm:py-3 text-[11px] sm:text-base font-semibold text-white transition-all duration-300 bg-white/10 border border-white/20 rounded-full hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-slate-400"
+              >
+                <RefreshCw className="w-3.5 h-3.5 sm:w-5 sm:h-5 group-hover:-rotate-180 transition-transform duration-500" />
+                <span>Дахин тоглуулах</span>
+              </button>
+
+              <button 
+                onClick={downloadAsImage}
+                disabled={isDownloading}
+                className="w-[calc(50%-4px)] sm:w-auto group relative inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-6 py-2.5 sm:py-3 text-[11px] sm:text-base font-semibold text-white transition-all duration-300 bg-gradient-to-r from-emerald-600 to-teal-600 rounded-full hover:from-emerald-500 hover:to-teal-500 hover:shadow-[0_0_20px_rgba(16,185,129,0.4)] border border-emerald-400/30 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {isDownloading ? <Loader2 className="w-3.5 h-3.5 sm:w-5 sm:h-5 animate-spin" /> : <Download className="w-3.5 h-3.5 sm:w-5 sm:h-5 group-hover:translate-y-0.5 transition-transform" />}
+                <span>{isDownloading ? 'Түр хүлээнэ үү...' : 'Зураг татах'}</span>
+              </button>
+
+              <button 
+                onClick={startRecordingPrep}
+                className="w-full sm:w-auto group relative inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-6 py-2.5 sm:py-3 text-[11px] sm:text-base font-semibold text-white transition-all duration-300 bg-gradient-to-r from-amber-500 to-orange-600 rounded-full hover:from-amber-400 hover:to-orange-500 hover:shadow-[0_0_25px_rgba(245,158,11,0.6)] focus:outline-none focus:ring-2 focus:ring-amber-400 border border-amber-400/50"
+              >
+                <Video className="w-3.5 h-3.5 sm:w-5 sm:h-5" />
+                <span>Бичлэг хийх горим</span>
+                <Play className="w-3 h-3 sm:w-4 sm:h-4 opacity-70 group-hover:translate-x-1 transition-transform" />
+              </button>
+            </div>
+          )}
+
+          {isRecordingMode && (
+            <div className="absolute top-4 sm:top-6 right-4 sm:right-8 flex items-center space-x-2 z-50 bg-black/40 backdrop-blur-md px-3 sm:px-4 py-1.5 sm:py-2 rounded-full border border-red-500/30 shadow-[0_0_15px_rgba(239,68,68,0.3)]">
+              <div className="w-2 h-2 sm:w-2.5 sm:h-2.5 bg-red-500 rounded-full animate-pulse"></div>
+              <span className="text-red-400 font-bold text-[10px] sm:text-xs uppercase tracking-wider">Бичиж байна</span>
+            </div>
+          )}
+
+          {/* ҮНДСЭН 16:9 ИНФОГРАФИК КОНТЕЙНЕР */}
+          <div 
+            id="infographic-container"
+            className={`relative w-[98vw] max-w-[1600px] aspect-auto lg:aspect-video min-h-[50vh] bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-950 rounded-2xl md:rounded-[2rem] overflow-hidden shadow-[0_0_50px_rgba(0,0,0,0.6)] border border-white/20 flex flex-col p-4 sm:p-6 md:p-8 lg:p-12 justify-between transition-transform duration-700 ${isRecordingMode ? 'scale-[1.01]' : 'scale-100'}`}
+          >
+            {/* Арын дэвсгэр өнгөлөг чимэглэлүүд */}
+            <div className="absolute top-0 left-0 w-full h-full overflow-hidden z-0 pointer-events-none">
+              <div className="absolute top-[-10%] right-[-5%] w-[40%] h-[50%] bg-amber-500/20 rounded-full blur-[100px] sm:blur-[120px] mix-blend-screen"></div>
+              <div className="absolute bottom-[-10%] left-[-10%] w-[50%] h-[60%] bg-cyan-600/20 rounded-full blur-[80px] sm:blur-[100px] mix-blend-screen"></div>
+              <div className="absolute top-[40%] left-[40%] w-[30%] h-[30%] bg-blue-500/15 rounded-full blur-[60px] sm:blur-[80px] mix-blend-screen"></div>
+            </div>
+
+            {/* 1. Толгой хэсэг */}
+            <header className={`relative z-10 text-center transition-all duration-1000 transform ${isVisible ? 'translate-y-0 opacity-100' : '-translate-y-8 opacity-0'}`}>
+              <div className="inline-flex items-center justify-center space-x-1.5 sm:space-x-2 bg-amber-950/50 backdrop-blur-md text-amber-300 px-3 sm:px-5 py-1.5 sm:py-2 rounded-full text-[9px] sm:text-xs md:text-sm font-extrabold uppercase tracking-widest mb-3 sm:mb-5 border border-amber-400/30 shadow-[0_0_15px_rgba(251,191,36,0.2)]">
+                <Zap className="w-3.5 h-3.5 sm:w-5 sm:h-5" />
+                <span>Цахилгааны аюулгүй байдал</span>
+              </div>
+              <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-7xl font-black text-white tracking-tight mb-2 sm:mb-4 drop-shadow-2xl leading-tight">
+                Цахилгааны Аюулгүй <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-yellow-300 to-orange-500">Хэрэглээ</span>
+              </h1>
+              <p className="text-xs sm:text-sm md:text-base lg:text-xl text-slate-200 max-w-[95%] sm:max-w-2xl md:max-w-4xl mx-auto font-medium leading-snug drop-shadow-md">
+                Сурагчид цахилгаан хэрэгслийн ачааллыг зөв тооцоолж, хэт ачааллын эрсдэлийг илрүүлэн засаж сурлаа.
+              </p>
+            </header>
+
+            {/* 2. Үзүүлэлтүүд */}
+            <div className={`relative z-10 grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5 md:gap-8 mt-3 transition-all duration-1000 delay-300 transform ${isVisible ? 'translate-y-0 opacity-100' : 'translate-y-8 opacity-0'}`}>
+              <StatCard 
+                icon={Users} title="Хамрагдсан" value={50} subtext="Нийт сурагч" 
+                colorClass={{ text: "text-blue-400", bg: "bg-blue-500" }} delay="0.1s"
+              />
+              <StatCard 
+                icon={CheckCircle} title="Сурсан" value={42} subtext="Зөв тооцоолсон (84%)" 
+                colorClass={{ text: "text-cyan-400", bg: "bg-cyan-500" }} delay="0.2s"
+              />
+              <StatCard 
+                icon={Zap} title="Илрүүлсэн" value={9} subtext="Хэт ачаалал" 
+                colorClass={{ text: "text-amber-400", bg: "bg-amber-500" }} delay="0.3s"
+              />
+              <StatCard 
+                icon={ShieldCheck} title="Зассан" value={7} subtext="Арилгасан тохиолдол" 
+                colorClass={{ text: "text-emerald-400", bg: "bg-emerald-500" }} delay="0.4s"
+              />
+            </div>
+
+            {/* 3. Доод хэсэг */}
+            <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-5 md:gap-8 mt-3 md:mt-6">
+              
+              {/* Явцын хувь */}
+              <div className={`col-span-1 lg:col-span-5 bg-white/10 backdrop-blur-xl border border-white/20 rounded-xl md:rounded-3xl p-4 sm:p-5 md:p-8 flex flex-col justify-center transition-all duration-1000 delay-500 transform ${isVisible ? 'translate-x-0 opacity-100' : '-translate-x-10 opacity-0'} shadow-lg`}>
+                <div className="flex justify-between items-end mb-3 sm:mb-5">
+                  <div>
+                    <h2 className="text-xs sm:text-sm md:text-xl lg:text-2xl font-extrabold text-white mb-1 flex items-center drop-shadow-md">
+                      <AlertTriangle className="text-amber-400 mr-1.5 sm:mr-2 w-4 h-4 sm:w-5 sm:h-5 md:w-7 md:h-7" /> Зөрчил арилгалт
+                    </h2>
+                    <p className="text-slate-200 text-[9px] sm:text-xs md:text-sm font-medium leading-tight drop-shadow-sm">Илэрсэн 9 хэт ачааллаас 7-г шийдвэрлэв</p>
+                  </div>
+                  <div className="text-right">
+                    <div className="text-xl sm:text-3xl md:text-5xl lg:text-6xl font-black text-emerald-400 drop-shadow-[0_0_15px_rgba(52,211,153,0.5)]">
+                      <AnimatedNumber end={77.8} duration={2500} decimals={1} />%
+                    </div>
+                  </div>
+                </div>
+
+                <div className="relative h-2.5 sm:h-4 md:h-5 bg-slate-900/50 rounded-full overflow-hidden border border-white/10 mt-1 sm:mt-2 shadow-inner">
+                  <div 
+                    className="absolute top-0 left-0 h-full bg-gradient-to-r from-emerald-400 to-cyan-400 rounded-full transition-all duration-2000 ease-out shadow-[0_0_15px_rgba(52,211,153,0.8)]"
+                    style={{ width: isVisible ? '77.8%' : '0%' }}
+                  ></div>
+                </div>
+              </div>
+
+              {/* Үр дүн */}
+              <div className={`col-span-1 lg:col-span-7 relative overflow-hidden bg-gradient-to-r from-amber-600/20 to-blue-600/20 backdrop-blur-xl border border-amber-400/30 rounded-xl md:rounded-3xl p-4 sm:p-5 md:p-8 flex items-center transition-all duration-1000 delay-700 transform ${isVisible ? 'translate-x-0 opacity-100' : 'translate-x-10 opacity-0'} shadow-lg`}>
+                <div className="w-10 h-10 sm:w-14 sm:h-14 md:w-20 md:h-20 bg-white/10 rounded-lg md:rounded-2xl flex items-center justify-center mr-3 sm:mr-5 md:mr-8 flex-shrink-0 border border-white/20 shadow-inner">
+                  <TrendingUp className="w-5 h-5 sm:w-7 sm:h-7 md:w-10 md:h-10 text-amber-300 drop-shadow-md" />
+                </div>
+                
+                <div className="flex-1">
+                  <div className="flex items-center space-x-1.5 sm:space-x-2 text-cyan-300 mb-1 sm:mb-2 text-[9px] sm:text-xs md:text-sm font-extrabold uppercase tracking-wider drop-shadow-sm">
+                    <Users className="w-3.5 h-3.5 sm:w-5 sm:h-5" />
+                    <span>Үр дүн ба нөлөөлөл</span>
+                  </div>
+                  <h2 className="text-xs sm:text-base md:text-2xl lg:text-3xl font-extrabold leading-tight md:leading-snug text-white drop-shadow-md">
+                    Сурагчдын цахилгааны ачааллыг тооцоолох, аюулгүй хэрэглээний мэдлэг <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 to-emerald-300 font-black">бодитоор сайжирлаа.</span>
+                  </h2>
+                </div>
+              </div>
+
+            </div>
+
+          </div>
+        </div>
+      );
+    }
+
+    const root = createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
